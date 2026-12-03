@@ -91,7 +91,13 @@ export const DashboardTaskFeed: React.FC<DashboardTaskFeedProps> = ({
                     <div className="flex items-center gap-2 text-[10px] text-slate-400 mt-0.5">
                       {parentProject && <span className="font-semibold text-slate-600 dark:text-slate-300">{parentProject.name}</span>}
                       {task.dueDate && <span>• {formatDate(task.dueDate, language)}</span>}
-                      {task.assigneeName && <span>• {task.assigneeName}</span>}
+                      {(task.assigneeName || task.assigneeId === currentUser.uid) && (
+                        <span>
+                          • {task.assigneeId === currentUser.uid
+                            ? (currentUser.displayName || task.assigneeName)
+                            : task.assigneeName}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

@@ -130,30 +130,31 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Header Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-900 via-indigo-800 to-slate-900 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900 p-6 sm:p-8 rounded-3xl text-white shadow-xl shadow-indigo-950/20 border border-indigo-800/40">
-        <div className="absolute -end-10 -bottom-10 w-64 h-64 rounded-full bg-white/5 pointer-events-none" />
+      <div className="relative overflow-hidden bg-[#dfeffa] dark:bg-slate-900 p-6 sm:p-8 rounded-3xl text-slate-900 dark:text-white border border-[#cbe6fa]/90 dark:border-slate-800">
+        <div className="absolute -end-10 -bottom-10 w-64 h-64 rounded-full bg-[#05a1f6]/10 dark:bg-[#05a1f6]/5 pointer-events-none" />
+        <div className="absolute end-44 -top-20 w-48 h-48 rounded-full bg-[#028ffe]/10 dark:bg-[#028ffe]/5 pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="max-w-xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-bold mb-3 border border-white/10">
-              <CheckSquare className="w-3.5 h-3.5" />
+            <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1.5">
+              <CheckSquare className="w-4 h-4 text-[#05a1f6]" />
               <span>{t("myTasks")}</span>
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {t("myTasksTitle")}
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-indigo-100/90 leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
               {t("myTasksSubtitle")}
             </p>
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="bg-white/10 backdrop-blur-md rounded-2xl p-4 border border-white/10 flex items-center gap-4">
+            <div className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-md rounded-2xl p-4 border border-white/90 dark:border-slate-700/80 flex items-center gap-4">
               <div className="text-end">
-                <span className="block text-[11px] text-indigo-200 font-semibold">{t("completionRate")}</span>
-                <span className="text-2xl font-black text-white">{completionRate}%</span>
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-semibold">{t("completionRate")}</span>
+                <span className="text-2xl font-black text-[#05a1f6]">{completionRate}%</span>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center text-white">
+              <div className="w-12 h-12 rounded-xl bg-[#05a1f6] flex items-center justify-center text-white">
                 <Sparkles className="w-6 h-6" />
               </div>
             </div>
@@ -167,7 +168,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold text-slate-500 uppercase">{t("totalTasks")}</span>
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-xl bg-[#eef7fe] dark:bg-[#05a1f6]/15 text-[#05a1f6] flex items-center justify-center">
               <CheckSquare className="w-4 h-4" />
             </div>
           </div>
@@ -177,8 +178,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
         {/* In Progress */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase">{t("tasksInProgress")}</span>
-            <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <span className="text-xs font-bold text-[#05a1f6] uppercase">{t("tasksInProgress")}</span>
+            <div className="w-9 h-9 rounded-xl bg-[#eef7fe] dark:bg-[#05a1f6]/15 text-[#05a1f6] flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
           </div>
@@ -211,7 +212,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white dark:bg-slate-900 p-4 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-[#121c2d] p-4 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3">
         <div className="flex flex-col md:flex-row gap-3">
           {/* Search */}
           <div className="relative flex-1">
@@ -221,7 +222,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t("searchPlaceholder")}
-              className="w-full ps-10 pe-4 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-600"
+              className="w-full ps-10 pe-4 py-2 bg-[#f4f6fa] dark:bg-[#0e1521] border border-slate-200/90 dark:border-slate-750 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#05a1f6] focus:ring-2 focus:ring-[#05a1f6]/20 transition-all"
             />
           </div>
 
@@ -230,7 +231,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <select
               value={selectedProjectId}
               onChange={(e) => setSelectedProjectId(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-600 cursor-pointer"
+              className="w-full px-3 py-2 bg-[#f4f6fa] dark:bg-[#0e1521] border border-slate-200/90 dark:border-slate-750 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#05a1f6] focus:ring-2 focus:ring-[#05a1f6]/20 cursor-pointer transition-all"
             >
               <option value="all">{language === "ar" ? "كل المشاريع" : "All Projects"}</option>
               {projects.map((p) => (
@@ -246,7 +247,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-600 cursor-pointer"
+              className="w-full px-3 py-2 bg-[#f4f6fa] dark:bg-[#0e1521] border border-slate-200/90 dark:border-slate-750 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#05a1f6] focus:ring-2 focus:ring-[#05a1f6]/20 cursor-pointer transition-all"
             >
               <option value="all">{t("filterStatus")}: {t("all")}</option>
               <option value="todo">{t("todo")}</option>
@@ -260,7 +261,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <select
               value={priorityFilter}
               onChange={(e) => setPriorityFilter(e.target.value as any)}
-              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-indigo-600 cursor-pointer"
+              className="w-full px-3 py-2 bg-[#f4f6fa] dark:bg-[#0e1521] border border-slate-200/90 dark:border-slate-750 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white outline-none focus:border-[#05a1f6] focus:ring-2 focus:ring-[#05a1f6]/20 cursor-pointer transition-all"
             >
               <option value="all">{t("filterPriority")}: {t("all")}</option>
               <option value="high">{t("high")}</option>
@@ -289,12 +290,12 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             <span>{filteredTasks.length} {language === "ar" ? "مهام متطابقة" : "matching tasks"}</span>
           </div>
 
-          <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60 text-xs font-semibold">
+          <div className="flex items-center p-1 bg-[#f4f6fa] dark:bg-[#0e1521] rounded-xl border border-slate-200/90 dark:border-slate-800 text-xs font-semibold">
             <button
               onClick={() => setActiveViewMode("list")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeViewMode === "list"
-                  ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm font-bold"
+                  ? "bg-[#05a1f6] text-white shadow-xs font-bold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
@@ -306,7 +307,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
               onClick={() => setActiveViewMode("calendar")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeViewMode === "calendar"
-                  ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm font-bold"
+                  ? "bg-[#05a1f6] text-white shadow-xs font-bold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
@@ -318,7 +319,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
               onClick={() => setActiveViewMode("gantt")}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
                 activeViewMode === "gantt"
-                  ? "bg-white dark:bg-slate-900 text-indigo-600 dark:text-indigo-400 shadow-sm font-bold"
+                  ? "bg-[#05a1f6] text-white shadow-xs font-bold"
                   : "text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               }`}
             >
@@ -353,8 +354,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
           onStatusChange={handleStatusChange}
         />
       ) : filteredTasks.length === 0 ? (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-12 text-center">
-          <div className="w-16 h-16 rounded-2xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white dark:bg-[#121c2d] rounded-3xl border border-slate-200/80 dark:border-slate-800 p-12 text-center">
+          <div className="w-16 h-16 rounded-2xl bg-[#eef7fe] dark:bg-[#05a1f6]/15 text-[#05a1f6] flex items-center justify-center mx-auto mb-4">
             <CheckSquare className="w-8 h-8" />
           </div>
           <h4 className="text-base font-bold text-slate-900 dark:text-white">
@@ -389,7 +390,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
             return (
               <div
                 key={task.id}
-                className="group bg-white dark:bg-slate-900 p-4 sm:p-5 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 shadow-xs hover:shadow-md transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                className="group bg-white dark:bg-[#121c2d] p-4 sm:p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800 hover:border-[#05a1f6]/70 dark:hover:border-[#05a1f6]/70 shadow-xs hover:shadow-sm transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
               >
                 <div className="flex items-start gap-3.5 flex-1 min-w-0">
                   {/* Status Toggle Quick Button */}
@@ -397,8 +398,8 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
                     onClick={() => handleStatusChange(task, task.status === "done" ? "in_progress" : "done")}
                     className={`mt-0.5 w-6 h-6 rounded-lg border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                       task.status === "done"
-                        ? "bg-emerald-600 border-emerald-600 text-white"
-                        : "border-slate-300 dark:border-slate-600 hover:border-indigo-600 text-transparent hover:text-slate-300"
+                        ? "bg-[#05a1f6] border-[#05a1f6] text-white"
+                        : "border-slate-300 dark:border-slate-600 hover:border-[#05a1f6] text-transparent hover:text-slate-300"
                     }`}
                     title={task.status === "done" ? "Mark incomplete" : "Mark done"}
                   >
@@ -425,7 +426,7 @@ export const MyTasksView: React.FC<MyTasksViewProps> = ({
 
                     <div className="mt-2 flex items-center gap-3 text-[11px] text-slate-500 dark:text-slate-400 flex-wrap">
                       {parentProject && (
-                        <span className="inline-flex items-center gap-1 font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md">
+                        <span className="inline-flex items-center gap-1 font-semibold text-[#028ffe] dark:text-[#5bbbf9] bg-[#eef7fe] dark:bg-[#05a1f6]/15 px-2 py-0.5 rounded-md">
                           <FolderKanban className="w-3 h-3" />
                           <span>{parentProject.name}</span>
                         </span>

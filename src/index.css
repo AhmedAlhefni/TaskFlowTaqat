@@ -10,3 +10,120 @@
     font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   }
 }
+
+/* Light Mode Palette - Extracted precisely from Hrivo light UI design */
+:root {
+  /* Canvas and Surface Backgrounds */
+  --color-slate-50: #f4f6fa; /* Soft slate canvas background from design */
+  --color-slate-100: #eef2f6; /* Subdued card surfaces, hover backgrounds */
+  --color-slate-200: #e2e8f0; /* Crisp borders and dividers */
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8; /* Muted secondary labels */
+  --color-slate-500: #64748b; /* Form labels, secondary text */
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b; /* Dark headings */
+  --color-slate-900: #0f172a; /* Deepest body text */
+  --color-slate-950: #0b1320; /* Deep navy surfaces */
+
+  /* Primary Brand & Accent (Exact Electric Blue #05a1f6 extracted directly from Hrivo image) */
+  --color-indigo-50: #eef7fe; /* Ultra light sky tint */
+  --color-indigo-100: #e0f1fd; /* Light badge container */
+  --color-indigo-200: #c1e5fc;
+  --color-indigo-300: #90d3fb;
+  --color-indigo-400: #5bbbf9;
+  --color-indigo-500: #1faef8;
+  --color-indigo-600: #05a1f6; /* Exact primary blue from image (+ Share, buttons) */
+  --color-indigo-700: #0284d7; /* Primary button hover state */
+  --color-indigo-800: #0369ac;
+  --color-indigo-900: #07558a;
+  --color-indigo-950: #05375c;
+
+  /* Harmonized Violet to Electric Blue Gradient */
+  --color-violet-50: #f0f8ff;
+  --color-violet-100: #e0f1fd;
+  --color-violet-400: #5bbbf9;
+  --color-violet-500: #1faef8;
+  --color-violet-600: #028ffe; /* Exact logo gradient tone */
+  --color-violet-700: #0284d7;
+  --color-violet-800: #0369ac;
+  --color-violet-900: #07558a;
+  --color-violet-950: #05375c;
+
+  /* Metric & Status Accents in Light Mode */
+  --color-emerald-50: #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-500: #22c55e;
+  --color-emerald-600: #16a34a;
+
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+
+  --color-rose-50: #fff1f2;
+  --color-rose-100: #ffe4e6;
+  --color-rose-500: #f43f5e;
+  --color-rose-600: #e11d48;
+
+  --color-blue-50: #eef7fe;
+  --color-blue-100: #e0f1fd;
+  --color-blue-400: #5bbbf9;
+  --color-blue-500: #1faef8;
+  --color-blue-600: #05a1f6;
+  --color-blue-700: #0284d7;
+}
+
+/* Dark Mode Palette - Extracted precisely from Hrivo dark UI design */
+:root.dark,
+.dark,
+[data-theme="dark"] {
+  /* Canvas and Surface Backgrounds */
+  --color-slate-950: #0b0e13; /* Deepest canvas / root background */
+  --color-slate-900: #0e1521; /* Sidebar, header, navigation, modals */
+  --color-slate-800: #14181f; /* Cards, panels, elevated surfaces, boards */
+  --color-slate-700: #1e242e; /* Card borders, dividers, subtle outlines */
+  --color-slate-600: #252e3b; /* Secondary borders, hover outlines */
+  --color-slate-500: #55667c; /* Subdued labels, timestamps */
+  --color-slate-400: #8ea1b6; /* Muted secondary text */
+  --color-slate-300: #c2cfdd;
+  --color-slate-200: #e2e8f0;
+  --color-slate-100: #f5f7fa; /* Crisp headings & primary text */
+
+  /* Primary Brand & Accent (Exact Electric Blue #05a1f6 from Hrivo design) */
+  --color-indigo-950: #0b2238; /* Tinted button/badge container */
+  --color-indigo-900: #0d2f4d; /* Hover states for accent containers */
+  --color-indigo-800: #0e4069;
+  --color-indigo-700: #0284d7;
+  --color-indigo-600: #05a1f6; /* Exact vibrant electric blue */
+  --color-indigo-500: #1faef8;
+  --color-indigo-400: #5bbbf9;
+  --color-indigo-300: #90d3fb;
+
+  --color-violet-950: #0b2238;
+  --color-violet-900: #0d2f4d;
+  --color-violet-600: #028ffe;
+  --color-violet-500: #05a1f6;
+  --color-violet-400: #5bbbf9;
+
+  /* Metric & Status Accents in dark mode from image */
+  --color-emerald-950: #132b34; /* Green stat tile container */
+  --color-emerald-900: #0e372e;
+  --color-emerald-500: #4ade80; /* Vibrant neon green */
+  --color-emerald-400: #22c55e;
+
+  --color-amber-950: #362c1c; /* Amber stat tile container */
+  --color-amber-500: #fbbf24;
+  --color-amber-400: #f59e0b;
+
+  --color-rose-950: #2e1b2a; /* Rose/Pink stat tile container */
+  --color-rose-900: #451a2d;
+  --color-rose-500: #f43f5e;
+  --color-rose-400: #fb7185;
+
+  --color-blue-950: #0b2238;
+  --color-blue-900: #0d2f4d;
+  --color-blue-500: #05a1f6;
+  --color-blue-400: #5bbbf9;
+}
+

@@ -706,8 +706,8 @@ export const TaskCalendarView: React.FC<TaskCalendarViewProps> = ({
       {/* Selected Day All Tasks Modal Popover */}
       {selectedDayTasks && (
         <ModalLayer onClose={() => setSelectedDayTasks(null)}>
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 transition-opacity duration-150">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 max-w-lg w-full p-5 shadow-2xl space-y-4 transform-gpu">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <CalendarIcon className="w-5 h-5 text-indigo-600" />

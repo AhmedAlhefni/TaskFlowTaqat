@@ -8,8 +8,13 @@ export const FirestoreRulesBanner: React.FC = () => {
   const [offlineMessage, setOfflineMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    let permissionTimeout: number | undefined;
     let offlineTimeout: number | undefined;
-    const handlePermissionDenied = () => setPermissionDenied(true);
+    const handlePermissionDenied = () => {
+      setPermissionDenied(true);
+      if (permissionTimeout !== undefined) window.clearTimeout(permissionTimeout);
+      permissionTimeout = window.setTimeout(() => setPermissionDenied(false), 7000);
+    };
     const handleOfflineWarning = (event: Event) => {
       const detail = (event as CustomEvent<{ message?: string }>).detail;
       const message = detail?.message || (language === "ar"
@@ -17,7 +22,7 @@ export const FirestoreRulesBanner: React.FC = () => {
         : "Firestore is unreachable. This local change has not been saved to the cloud yet.");
       setOfflineMessage(message);
       if (offlineTimeout !== undefined) window.clearTimeout(offlineTimeout);
-      offlineTimeout = window.setTimeout(() => setOfflineMessage(null), 8000);
+      offlineTimeout = window.setTimeout(() => setOfflineMessage(null), 7000);
     };
 
     window.addEventListener("taskflow_firestore_permission_denied", handlePermissionDenied);
@@ -25,6 +30,7 @@ export const FirestoreRulesBanner: React.FC = () => {
     return () => {
       window.removeEventListener("taskflow_firestore_permission_denied", handlePermissionDenied);
       window.removeEventListener("taskflow_offline_sync_warning", handleOfflineWarning);
+      if (permissionTimeout !== undefined) window.clearTimeout(permissionTimeout);
       if (offlineTimeout !== undefined) window.clearTimeout(offlineTimeout);
     };
   }, [language]);

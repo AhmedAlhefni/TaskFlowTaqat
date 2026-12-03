@@ -17,6 +17,7 @@ import { Project, ProjectMemberInfo, UserProfile } from "@/src/types";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { ConfirmationModal } from "@/src/components/common/ConfirmationModal";
 import { ModalLayer } from "@/src/components/common/ModalLayer";
+import { getEffectiveProjectMembers } from "@/src/lib/projectMembers";
 import {
   createProjectSchema,
   ProjectFormData,
@@ -52,22 +53,27 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   const { t } = useLanguage();
 
   const effectiveMembers = React.useMemo(() => {
-    if (members && members.length > 0) return members;
-    const list: ProjectMemberInfo[] = [];
-    project.memberIds.forEach((uid) => {
-      const info = project.members?.[uid];
-      list.push({
-        uid,
-        email: info?.email || "",
-        displayName: info?.displayName || (uid === project.ownerId ? "Owner" : "Member"),
-        role: uid === project.ownerId ? "owner" : "member",
+    if (members && members.length > 0) {
+      return members.map((m) => {
+        if (
+          m.uid === currentUser.uid ||
+          (currentUser.email && m.email && m.email.toLowerCase().trim() === currentUser.email.toLowerCase().trim())
+        ) {
+          return { ...m, displayName: currentUser.displayName || m.displayName };
+        }
+        return m;
       });
-    });
-    return list;
-  }, [members, project]);
+    }
+    return getEffectiveProjectMembers(project, currentUser);
+  }, [members, project, currentUser]);
 
   const [activeTab, setActiveTab] = useState<"general" | "members" | "danger">(initialTab);
   const [localMembers, setLocalMembers] = useState<ProjectMemberInfo[]>(effectiveMembers);
+
+  useEffect(() => {
+    setLocalMembers(effectiveMembers);
+  }, [effectiveMembers]);
+
   const [statusMsg, setStatusMsg] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Zod Schemas
@@ -190,9 +196,9 @@ export const ProjectSettingsModal: React.FC<ProjectSettingsModalProps> = ({
   return (
     <>
       <ModalLayer onClose={onClose}>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 transition-opacity duration-150">
         <div
-          className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh]"
+          className="w-full max-w-2xl bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden flex flex-col max-h-[90vh] transform-gpu"
           role="dialog"
           aria-modal="true"
         >

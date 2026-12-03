@@ -142,7 +142,11 @@ export const TaskTable: React.FC<TaskTableProps> = ({
                     {task.assigneeId ? (
                       <div className="flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300">
                         <User className="w-3.5 h-3.5 text-indigo-500" />
-                        <span>{task.assigneeName || task.assigneeEmail?.split("@")[0]}</span>
+                        <span>
+                          {task.assigneeId === currentUser.uid
+                            ? (currentUser.displayName || task.assigneeName || currentUser.email.split("@")[0])
+                            : (task.assigneeName || task.assigneeEmail?.split("@")[0])}
+                        </span>
                       </div>
                     ) : (
                       <span className="text-xs text-slate-400 italic">

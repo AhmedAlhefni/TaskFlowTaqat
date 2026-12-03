@@ -3,6 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   CheckSquare,
+  Kanban,
   Mail,
   Lock,
   User,
@@ -48,6 +49,15 @@ export const AuthScreen: React.FC<{
   const [resetSuccessMsg, setResetSuccessMsg] = useState<string | null>(null);
   const [submittingMode, setSubmittingMode] = useState<SubmittingMode>("none");
 
+  const [rememberMe, setRememberMe] = useState<boolean>(() => {
+    try {
+      const saved = localStorage.getItem("taskflow_remember_me");
+      return saved !== null ? saved === "true" : true;
+    } catch {
+      return true;
+    }
+  });
+
   const { loginWithEmail, registerWithEmail, loginWithGoogle, sendPasswordReset } = useAuth();
   const { language, t, direction } = useLanguage();
 
@@ -87,6 +97,20 @@ export const AuthScreen: React.FC<{
     mode: "onChange",
   });
 
+  // Prepopulate saved email if rememberMe is enabled
+  useEffect(() => {
+    if (rememberMe) {
+      try {
+        const savedEmail = localStorage.getItem("taskflow_saved_email");
+        if (savedEmail && !getValues("email")) {
+          setValue("email", savedEmail);
+        }
+      } catch {
+        // storage restricted
+      }
+    }
+  }, [rememberMe, setValue, getValues]);
+
   // Reset errors when mode changes
   useEffect(() => {
     setErrorMsg(null);
@@ -122,7 +146,17 @@ export const AuthScreen: React.FC<{
 
     try {
       if (mode === "login") {
-        await loginWithEmail(email, password);
+        try {
+          localStorage.setItem("taskflow_remember_me", String(rememberMe));
+          if (rememberMe) {
+            localStorage.setItem("taskflow_saved_email", email);
+          } else {
+            localStorage.removeItem("taskflow_saved_email");
+          }
+        } catch {
+          // ignore
+        }
+        await loginWithEmail(email, password, rememberMe);
       } else {
         await registerWithEmail(email, password, (data.name || "").trim());
       }
@@ -151,7 +185,12 @@ export const AuthScreen: React.FC<{
     setResetSuccessMsg(null);
 
     try {
-      await loginWithGoogle();
+      try {
+        localStorage.setItem("taskflow_remember_me", String(rememberMe));
+      } catch {
+        // ignore
+      }
+      await loginWithGoogle(rememberMe);
     } catch (err: any) {
       if (err?.code !== "auth/popup-closed-by-user") {
         const message = mapFirebaseAuthError(err, language as "ar" | "en");
@@ -183,7 +222,7 @@ export const AuthScreen: React.FC<{
 
     try {
       // 1. Try to log in directly
-      await loginWithEmail(demoEmail, demoPass);
+      await loginWithEmail(demoEmail, demoPass, rememberMe);
     } catch (err: any) {
       if (
         err?.code === "auth/invalid-credential" ||
@@ -228,8 +267,8 @@ export const AuthScreen: React.FC<{
       <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-xl shadow-slate-200/50 dark:shadow-none border border-slate-200 dark:border-slate-800 p-6 sm:p-8 transition-all">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/30 mb-4">
-            <CheckSquare className="w-7 h-7 stroke-[2.5]" />
+          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#05a1f6] text-white mb-4">
+            <Kanban className="w-7 h-7 stroke-[2.5]" />
           </div>
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             {mode === "login"
@@ -390,23 +429,9 @@ export const AuthScreen: React.FC<{
 
           {mode !== "forgot" && (
             <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                  {t("password")} *
-                </label>
-                {mode === "login" && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      changeMode("forgot");
-                      reset({ email: getValues("email"), password: "", confirmPassword: "" });
-                    }}
-                    className="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-                  >
-                    {t("forgotPassword")}
-                  </button>
-                )}
-              </div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                {t("password")} *
+              </label>
               <div className="relative">
                 <input
                   {...register("password")}
@@ -416,7 +441,7 @@ export const AuthScreen: React.FC<{
                   className={`w-full ps-10 pe-11 py-2.5 bg-slate-50 dark:bg-slate-800/80 border rounded-xl text-sm text-slate-900 dark:text-white outline-none transition-all disabled:opacity-60 ${
                     errors.password
                       ? "border-rose-400 focus:ring-2 focus:ring-rose-500/20"
-                      : "border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                      : "border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-[#05a1f6]/20 focus:border-[#05a1f6]"
                   }`}
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
@@ -439,6 +464,35 @@ export const AuthScreen: React.FC<{
             </div>
           )}
 
+          {/* Remember Me & Forgot Password Row (under login inputs) */}
+          {mode === "login" && (
+            <div className="flex items-center justify-between pt-1 pb-1">
+              <label className="flex items-center gap-2 cursor-pointer select-none group">
+                <input
+                  type="checkbox"
+                  checked={rememberMe}
+                  onChange={(e) => setRememberMe(e.target.checked)}
+                  disabled={isSubmitting}
+                  className="w-4 h-4 rounded-md border-slate-300 dark:border-slate-700 text-[#05a1f6] focus:ring-[#05a1f6]/30 dark:bg-slate-800 transition cursor-pointer"
+                />
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                  {t("rememberMe")}
+                </span>
+              </label>
+
+              <button
+                type="button"
+                onClick={() => {
+                  changeMode("forgot");
+                  reset({ email: getValues("email"), password: "", confirmPassword: "" });
+                }}
+                className="text-xs font-semibold text-[#05a1f6] hover:underline cursor-pointer"
+              >
+                {t("forgotPassword")}
+              </button>
+            </div>
+          )}
+
           {mode === "register" && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
@@ -453,7 +507,7 @@ export const AuthScreen: React.FC<{
                   className={`w-full ps-10 pe-11 py-2.5 bg-slate-50 dark:bg-slate-800/80 border rounded-xl text-sm text-slate-900 dark:text-white outline-none transition-all disabled:opacity-60 ${
                     errors.confirmPassword
                       ? "border-rose-400 focus:ring-2 focus:ring-rose-500/20"
-                      : "border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600"
+                      : "border-slate-300 dark:border-slate-700 focus:ring-2 focus:ring-[#05a1f6]/20 focus:border-[#05a1f6]"
                   }`}
                 />
                 <Lock className="w-4 h-4 text-slate-400 absolute start-3.5 top-3" />
@@ -479,7 +533,7 @@ export const AuthScreen: React.FC<{
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full mt-2 py-3 px-4 bg-indigo-600 hover:bg-indigo-700 active:scale-[0.99] text-white font-semibold rounded-xl text-sm shadow-md shadow-indigo-600/20 flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
+            className="w-full mt-2 py-3 px-4 bg-[#05a1f6] hover:bg-[#028ffe] active:scale-[0.99] text-white font-bold rounded-xl text-sm shadow-sm flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer"
           >
             {isSubmitting ? (
               <div className="flex items-center gap-2">
@@ -526,7 +580,7 @@ export const AuthScreen: React.FC<{
                 changeMode("login");
                 reset();
               }}
-              className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              className="font-bold text-[#05a1f6] hover:underline cursor-pointer"
             >
               {t("backToLogin")}
             </button>
@@ -549,7 +603,7 @@ export const AuthScreen: React.FC<{
                   confirmPassword: "",
                 });
               }}
-              className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline ms-1 cursor-pointer disabled:opacity-50"
+              className="font-bold text-[#05a1f6] hover:underline ms-1 cursor-pointer disabled:opacity-50"
             >
               {mode === "login" ? t("register") : t("login")}
             </button>

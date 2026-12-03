@@ -68,3 +68,22 @@ export function formatTimestamp(timestamp: any, locale: "ar" | "en" = "ar"): str
     minute: "2-digit",
   });
 }
+
+/**
+ * Returns a time-appropriate greeting (صباح الخير / مساء الخير)
+ * based on the current hour of the day.
+ * - Before 12:00 PM: صباح الخير / Good morning
+ * - 12:00 PM - 5:59 PM: مساء الخير / Good afternoon
+ * - 6:00 PM onwards: مساء الخير / Good evening
+ */
+export function getTimeBasedGreeting(locale: "ar" | "en" = "ar", date: Date = new Date()): string {
+  const hour = date.getHours();
+
+  if (hour < 12) {
+    return locale === "ar" ? "صباح الخير 👋" : "Good morning 👋";
+  }
+  if (hour < 18) {
+    return locale === "ar" ? "مساء الخير 👋" : "Good afternoon 👋";
+  }
+  return locale === "ar" ? "مساء الخير 👋" : "Good evening 👋";
+}

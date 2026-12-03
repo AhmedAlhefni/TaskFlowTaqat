@@ -4,15 +4,19 @@ import { createPortal } from "react-dom";
 type LayerEntry = { element: HTMLDivElement; close: () => void; restoreFocus: Element | null };
 const stack: LayerEntry[] = [];
 let previousBodyOverflow = "";
-let rootWasInert = false;
 
 const refreshStack = () => {
   stack.forEach((entry, index) => {
     entry.element.style.zIndex = String(1000 + index * 10);
-    entry.element.inert = index !== stack.length - 1;
   });
   const root = document.getElementById("root");
-  if (root) root.inert = stack.length > 0;
+  if (root) {
+    if (stack.length > 0) {
+      root.setAttribute("aria-hidden", "true");
+    } else {
+      root.removeAttribute("aria-hidden");
+    }
+  }
 };
 
 export const ModalLayer: React.FC<{
@@ -26,31 +30,39 @@ export const ModalLayer: React.FC<{
   closeRef.current = onClose;
   dismissibleRef.current = dismissible;
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = layerRef.current;
     if (!element) return;
     if (stack.length === 0) {
       previousBodyOverflow = document.body.style.overflow;
       document.body.style.overflow = "hidden";
-      rootWasInert = document.getElementById("root")?.inert ?? false;
     }
     const entry: LayerEntry = { element, close: () => closeRef.current(), restoreFocus: document.activeElement };
     stack.push(entry);
     refreshStack();
-    const focusables = element.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-    );
-    (focusables[0] || element).focus();
+
+    // Defer focus slightly so paint happens instantaneously without jank
+    const animId = requestAnimationFrame(() => {
+      if (!element.isConnected) return;
+      const focusables = element.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusables.length > 0 && !element.contains(document.activeElement)) {
+        focusables[0].focus();
+      }
+    });
+
     return () => {
+      cancelAnimationFrame(animId);
       const index = stack.indexOf(entry);
       if (index >= 0) stack.splice(index, 1);
       refreshStack();
       if (stack.length === 0) {
         document.body.style.overflow = previousBodyOverflow;
-        const root = document.getElementById("root");
-        if (root) root.inert = rootWasInert;
       }
-      if (entry.restoreFocus instanceof HTMLElement && entry.restoreFocus.isConnected) entry.restoreFocus.focus();
+      if (entry.restoreFocus instanceof HTMLElement && entry.restoreFocus.isConnected) {
+        entry.restoreFocus.focus();
+      }
     };
   }, []);
 

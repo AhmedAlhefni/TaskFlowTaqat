@@ -27,7 +27,7 @@ import {
   LayoutGrid,
 } from "lucide-react";
 import { Project, Task, UserProfile } from "@/src/types";
-import { isTaskOverdue, formatDate } from "@/src/lib/dateUtils";
+import { isTaskOverdue, formatDate, getTimeBasedGreeting } from "@/src/lib/dateUtils";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { ProjectCard } from "@/src/components/projects/ProjectCard";
 import { useDashboardData } from "@/src/hooks/useDashboardData";
@@ -87,18 +87,55 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     todoPercent, projectMap, displayTasks,
   } = useDashboardData(projects, allTasksMap, currentUser.uid, taskFilter, taskSearch, projectRoleFilter);
 
-  // Contextual summary for welcome banner
+  // Time-appropriate dynamic greeting ("صباح الخير" in morning, "مساء الخير" in afternoon/evening)
+  const greeting = useMemo(() => getTimeBasedGreeting(language), [language]);
+
+  // Contextual summary for welcome banner - smart, natural and motivating
   const contextualSummary = useMemo(() => {
     if (projects.length === 0) {
       return language === "ar"
-        ? "ابدأ بتنظيم مشاريعك ومهام فريقك في منصة متكاملة وسلسة."
+        ? "ابدأ بتنظيم مشاريعك ومهام فريقك في مساحة عمل متكاملة وسلسة."
         : "Start organizing your projects and team tasks in a seamless workspace.";
     }
-    if (language === "ar") {
-      return `لديك ${myPendingTasks.length} مهمة بانتظار إنجازك من أصل ${totalTasks} مهمة عبر ${totalProjects} مساحة عمل نشطة.`;
+
+    if (totalTasks === 0) {
+      if (language === "ar") {
+        return totalProjects === 1
+          ? "مشروعك جاهز للعمل! لم تقم بإضافة مهام بعد، اضغط على «+ مهمة جديدة» للبدء."
+          : `لديك ${totalProjects} مشاريع نشطة جاهزة. لم تقم بإضافة مهام بعد، اضغط على «+ مهمة جديدة» للبدء.`;
+      }
+      return totalProjects === 1
+        ? "Your workspace is ready! No tasks added yet — click \"+ New Task\" to get started."
+        : `You have ${totalProjects} active projects ready. No tasks added yet — click "+ New Task" to get started.`;
     }
-    return `You have ${myPendingTasks.length} active tasks waiting for you out of ${totalTasks} total tasks across ${totalProjects} workspaces.`;
-  }, [projects.length, myPendingTasks.length, totalTasks, totalProjects, language]);
+
+    if (myPendingTasks.length === 0) {
+      if (language === "ar") {
+        return totalTasks === doneTasks.length
+          ? "عمل استثنائي! جميع مهام مساحة العمل مكتملة بنجاح بنسبة 100% 🎉"
+          : "عمل رائع! تم إنجاز جميع مهامك، ولا توجد أي مهام معلقة بانتظارك حالياً 👏";
+      }
+      return totalTasks === doneTasks.length
+        ? "Outstanding job! 100% of workspace tasks are completed 🎉"
+        : "Great job! All your assigned tasks are completed — no pending tasks waiting for you right now 👏";
+    }
+
+    // Active pending tasks
+    if (language === "ar") {
+      const count = myPendingTasks.length;
+      let countText = `${count} مهمة`;
+      if (count === 1) countText = "مهمة واحدة";
+      else if (count === 2) countText = "مهمتان";
+      else if (count >= 3 && count <= 10) countText = `${count} مهام`;
+
+      const scopeText = totalProjects === 1 ? "في مشروعك" : `عبر ${totalProjects} مشاريع نشطة`;
+      return `لديك ${countText} بانتظار إنجازك ${scopeText} (من إجمالي ${totalTasks} مهمة في مساحة العمل).`;
+    }
+
+    const taskLabel = myPendingTasks.length === 1 ? "pending task" : "pending tasks";
+    const workspaceLabel = totalProjects === 1 ? "workspace" : "workspaces";
+    return `You have ${myPendingTasks.length} ${taskLabel} waiting for you out of ${totalTasks} total tasks across ${totalProjects} ${workspaceLabel}.`;
+  }, [projects.length, totalTasks, myPendingTasks.length, doneTasks.length, totalProjects, language]);
 
   // SVG circular gauge math
   const gaugeRadius = 26;
@@ -110,24 +147,24 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
     return (
       <div className="space-y-8 animate-in fade-in duration-300">
         {/* Welcome Hero */}
-        <div className="relative overflow-hidden bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900 p-8 sm:p-12 rounded-3xl text-white shadow-xl shadow-indigo-950/20 border border-indigo-800/40">
-          <div className="absolute -end-10 -bottom-10 w-72 h-72 rounded-full bg-white/5 pointer-events-none" />
+        <div className="relative overflow-hidden bg-[#dfeffa] dark:bg-slate-900 p-8 sm:p-12 rounded-3xl text-slate-900 dark:text-white border border-[#cbe6fa]/90 dark:border-slate-800">
+          <div className="absolute -end-10 -bottom-10 w-72 h-72 rounded-full bg-[#05a1f6]/10 dark:bg-[#05a1f6]/5 pointer-events-none" />
+          <div className="absolute end-44 -top-20 w-48 h-48 rounded-full bg-[#028ffe]/10 dark:bg-[#028ffe]/5 pointer-events-none" />
           <div className="relative z-10 max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 text-indigo-200 text-xs font-bold mb-4 border border-white/10">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-              <span>{t("appName")}</span>
-            </span>
-            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-white">
-              {t("welcomeBack")}, {currentUser.displayName || currentUser.email.split("@")[0]}
+            <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1.5">
+              <span>{greeting}</span>
+            </p>
+            <h2 className="text-3xl sm:text-4xl font-black tracking-tight text-slate-900 dark:text-white">
+              {t("welcomeBack")}, {currentUser.displayName || currentUser.email.split("@")[0]}!
             </h2>
-            <p className="mt-3 text-sm sm:text-base text-indigo-100/90 leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
               {t("emptyDashboardSubtitle")}
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-4">
               <button
                 type="button"
                 onClick={onCreateProject}
-                className="px-6 py-3.5 rounded-2xl bg-white text-indigo-950 hover:bg-indigo-50 font-black text-sm shadow-xl shadow-black/20 flex items-center gap-2.5 cursor-pointer transition-all active:scale-95"
+                className="px-6 py-3.5 rounded-2xl bg-[#05a1f6] hover:bg-[#028ffe] text-white font-black text-sm shadow-none flex items-center gap-2.5 cursor-pointer transition-all active:scale-95"
               >
                 <Plus className="w-5 h-5 stroke-[2.5]" />
                 <span>{t("createFirstProject")}</span>
@@ -207,35 +244,138 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
   return (
     <div className="space-y-8 animate-in fade-in duration-300">
-      {/* 1. Hero Workspace Banner with Personalized Greeting */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-indigo-950 via-indigo-900 to-slate-900 dark:from-slate-950 dark:via-indigo-950 dark:to-slate-900 p-6 sm:p-8 rounded-3xl text-white shadow-xl shadow-indigo-950/20 border border-indigo-800/40">
-        <div className="absolute -end-10 -bottom-10 w-64 h-64 rounded-full bg-white/5 pointer-events-none" />
-        <div className="absolute end-44 -top-20 w-48 h-48 rounded-full bg-indigo-500/10 pointer-events-none" />
+      {/* Top Section: Combined Welcome Hero (50%) & Quick Actions (50%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        {/* 1. Hero Workspace Banner with Personalized Greeting */}
+        <div className="relative overflow-hidden bg-[#dfeffa] dark:bg-[#0e1521] p-6 sm:p-7 rounded-3xl text-slate-900 dark:text-white border border-[#cbe6fa]/90 dark:border-[#1a2639] flex flex-col justify-between h-full">
+          <div className="absolute -end-10 -bottom-10 w-64 h-64 rounded-full bg-[#05a1f6]/10 dark:bg-[#05a1f6]/5 pointer-events-none" />
+          <div className="absolute end-44 -top-20 w-48 h-48 rounded-full bg-[#028ffe]/10 dark:bg-[#028ffe]/5 pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="max-w-xl">
-            <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-white text-xs font-bold mb-3 border border-white/15 shadow-inner">
-              <div className="w-4 h-4 rounded-md bg-indigo-500/80 flex items-center justify-center shrink-0">
-                <LayoutGrid className="w-2.5 h-2.5 text-white" />
-              </div>
-              <span>{t("overviewTitle")}</span>
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-              {t("welcomeBack")}, {currentUser.displayName || currentUser.email.split("@")[0]}
+          <div className="relative z-10">
+            <p className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-400 mb-1 flex items-center gap-1.5">
+              <span>{greeting}</span>
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              {t("welcomeBack")}, {currentUser.displayName || currentUser.email.split("@")[0]}!
             </h2>
-            <p className="mt-2 text-xs sm:text-sm text-indigo-100/90 leading-relaxed">
+            <p className="mt-2 text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed font-normal">
               {contextualSummary}
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="relative z-10 flex flex-wrap items-center gap-3 pt-6 mt-auto">
             <button
               type="button"
               onClick={onCreateProject}
-              className="px-5 py-3 rounded-2xl bg-white text-indigo-950 hover:bg-indigo-50 font-extrabold text-xs sm:text-sm shadow-lg shadow-black/15 flex items-center gap-2 cursor-pointer transition-all active:scale-95 shrink-0"
+              className="px-5 py-2.5 rounded-2xl bg-[#05a1f6] hover:bg-[#028ffe] text-white font-extrabold text-xs sm:text-sm shadow-none flex items-center gap-2 cursor-pointer transition-all active:scale-95 shrink-0"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
               <span>{t("newProject")}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onNavigateToMyTasks}
+              className="px-4 py-2.5 rounded-2xl bg-white/80 dark:bg-slate-800/80 hover:bg-white dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm flex items-center gap-2 cursor-pointer transition-all border border-slate-200/80 dark:border-slate-700/80 shrink-0"
+            >
+              <ListTodo className="w-4 h-4 text-[#05a1f6]" />
+              <span>{t("myTasks")}</span>
+            </button>
+          </div>
+        </div>
+
+        {/* 2. Prominent Quick Actions Section (2x2 Grid) */}
+        <div className="bg-white dark:bg-[#0e1521] rounded-3xl p-6 sm:p-7 border border-slate-200 dark:border-[#1a2639] shadow-xs flex flex-col justify-between h-full">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-[#05a1f6]" />
+              <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
+                {t("quickActions")}
+              </h3>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-1 items-stretch">
+            {/* Action 1: Create Project */}
+            <button
+              type="button"
+              onClick={onCreateProject}
+              className="group p-3.5 rounded-2xl border border-slate-200 dark:border-[#1a2639] hover:border-[#05a1f6]/60 dark:hover:border-[#05a1f6]/60 hover:bg-[#05a1f6]/5 dark:hover:bg-[#05a1f6]/10 text-start transition-all cursor-pointer flex items-center gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-[#05a1f6]/15 text-[#05a1f6] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+                <Plus className="w-5 h-5 stroke-[2.5]" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-[#05a1f6] transition-colors truncate">
+                  {t("newProject")}
+                </span>
+                <span className="block text-[11px] text-slate-400 mt-0.5 truncate">
+                  {language === "ar" ? "إنشاء مشروع جديد" : "New workspace"}
+                </span>
+              </div>
+            </button>
+
+            {/* Action 2: Create Task */}
+            <button
+              type="button"
+              onClick={onCreateTaskGlobal}
+              className="group p-3.5 rounded-2xl border border-slate-200 dark:border-[#1a2639] hover:border-pink-400/60 dark:hover:border-pink-500/60 hover:bg-pink-50/50 dark:hover:bg-pink-950/20 text-start transition-all cursor-pointer flex items-center gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-pink-50 dark:bg-pink-950/60 text-pink-600 dark:text-pink-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+                <CheckSquare className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-pink-600 dark:group-hover:text-pink-400 transition-colors truncate">
+                  {t("createNewTask")}
+                </span>
+                <span className="block text-[11px] text-slate-400 mt-0.5 truncate">
+                  {language === "ar" ? "إضافة مهمة سريعة" : "Add to project"}
+                </span>
+              </div>
+            </button>
+
+            {/* Action 3: My Tasks */}
+            <button
+              type="button"
+              onClick={onNavigateToMyTasks}
+              className="group p-3.5 rounded-2xl border border-slate-200 dark:border-[#1a2639] hover:border-emerald-400/60 dark:hover:border-emerald-500/60 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 text-start transition-all cursor-pointer flex items-center gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+                <ListTodo className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
+                    {t("myTasks")}
+                  </span>
+                  {myAssignedTasks.length > 0 && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-300 rounded-full">
+                      {myAssignedTasks.length}
+                    </span>
+                  )}
+                </div>
+                <span className="block text-[11px] text-slate-400 mt-0.5 truncate">
+                  {language === "ar" ? "المهام المعينة لك" : "Assigned to me"}
+                </span>
+              </div>
+            </button>
+
+            {/* Action 4: Browse Projects */}
+            <button
+              type="button"
+              onClick={onNavigateToProjects}
+              className="group p-3.5 rounded-2xl border border-slate-200 dark:border-[#1a2639] hover:border-amber-400/60 dark:hover:border-amber-500/60 hover:bg-amber-50/50 dark:hover:bg-amber-950/20 text-start transition-all cursor-pointer flex items-center gap-3.5"
+            >
+              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform shadow-xs">
+                <FolderKanban className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors truncate">
+                  {t("browseProjects")}
+                </span>
+                <span className="block text-[11px] text-slate-400 mt-0.5 truncate">
+                  {projects.length} {language === "ar" ? "مساحة عمل" : "accessible"}
+                </span>
+              </div>
             </button>
           </div>
         </div>
@@ -327,99 +467,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           )}
         </div>
       )}
-
-      {/* 2. Prominent Quick Actions Section */}
-      <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-indigo-600" />
-            <h3 className="text-sm font-extrabold text-slate-900 dark:text-white uppercase tracking-wider">
-              {t("quickActions")}
-            </h3>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-          {/* Action 1: Create Project */}
-          <button
-            onClick={onCreateProject}
-            className="group p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-600 hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20 text-start transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
-              <Plus className="w-5 h-5 stroke-[2.5]" />
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">
-                {t("newProject")}
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                {language === "ar" ? "إنشاء مساحة عمل جديدة" : "New workspace"}
-              </span>
-            </div>
-          </button>
-
-          {/* Action 2: Create Task */}
-          <button
-            onClick={onCreateTaskGlobal}
-            className="group p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 text-start transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
-              <CheckSquare className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                {t("createNewTask")}
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                {language === "ar" ? "إضافة مهمة سريعة" : "Add to project"}
-              </span>
-            </div>
-          </button>
-
-          {/* Action 3: My Tasks */}
-          <button
-            onClick={onNavigateToMyTasks}
-            className="group p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-violet-400 dark:hover:border-violet-600 hover:bg-violet-50/50 dark:hover:bg-violet-950/20 text-start transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="w-10 h-10 rounded-xl bg-violet-50 dark:bg-violet-950/60 text-violet-600 dark:text-violet-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
-              <ListTodo className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-violet-600 dark:group-hover:text-violet-400 transition-colors">
-                  {t("myTasks")}
-                </span>
-                {myAssignedTasks.length > 0 && (
-                  <span className="text-[10px] font-bold px-1.5 py-0.2 bg-violet-100 dark:bg-violet-950 text-violet-600 dark:text-violet-300 rounded-full">
-                    {myAssignedTasks.length}
-                  </span>
-                )}
-              </div>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                {language === "ar" ? "المهام المعينة لك" : "Assigned to me"}
-              </span>
-            </div>
-          </button>
-
-          {/* Action 4: Browse Projects */}
-          <button
-            onClick={onNavigateToProjects}
-            className="group p-4 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20 text-start transition-all cursor-pointer flex flex-col justify-between"
-          >
-            <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mb-3 group-hover:scale-110 transition-transform shadow-xs">
-              <FolderKanban className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="block text-xs font-bold text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                {t("browseProjects")}
-              </span>
-              <span className="block text-[11px] text-slate-400 mt-0.5">
-                {projects.length} {language === "ar" ? "مساحة عمل" : "accessible"}
-              </span>
-            </div>
-          </button>
-        </div>
-      </div>
 
       {/* 3. KPI Statistics Cards (Pure Statistical & Informational Cards) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">

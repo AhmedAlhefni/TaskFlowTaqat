@@ -17,16 +17,19 @@ import {
   Check,
   User,
   Shield,
+  Settings,
 } from "lucide-react";
 import { useAuth } from "@/src/context/AuthContext";
 import { useLanguage } from "@/src/context/LanguageContext";
 import { useTheme } from "@/src/context/ThemeContext";
-import { Project } from "@/src/types";
+import { Project, Task } from "@/src/types";
+import { NotificationBell } from "@/src/components/notifications/NotificationBell";
 
 interface NavbarProps {
   currentView: "dashboard" | "projects" | "project-detail" | "my-tasks";
   projectName?: string | null;
   projects?: Project[];
+  allTasksMap?: Record<string, Task[]>;
   selectedProjectId?: string | null;
   isSidebarOpen: boolean;
   onNavigate: (view: "dashboard" | "projects" | "my-tasks") => void;
@@ -34,18 +37,21 @@ interface NavbarProps {
   onCreateTask?: () => void;
   onCreateProject?: () => void;
   onToggleSidebar: () => void;
+  onOpenUserSettings?: () => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
   currentView,
   projectName,
   projects = [],
+  allTasksMap = {},
   selectedProjectId,
   isSidebarOpen,
   onNavigate,
   onSelectProject,
   onCreateTask,
   onToggleSidebar,
+  onOpenUserSettings,
 }) => {
   const { currentUser, userProfile, logout } = useAuth();
   const { language, toggleLanguage, t, direction } = useLanguage();
@@ -88,12 +94,10 @@ export const Navbar: React.FC<NavbarProps> = ({
   const displayName =
     userProfile?.displayName || currentUser?.displayName || currentUser?.email?.split("@")[0] || "User";
   const userInitials = displayName.charAt(0).toUpperCase();
+  const avatarGradient = userProfile?.avatarColor || "from-blue-600 to-cyan-500";
 
   return (
     <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 transition-colors duration-200 shadow-xs select-none">
-      {/* Top micro-accent line */}
-      <div className="h-0.5 w-full bg-gradient-to-r from-indigo-500 via-violet-500 to-indigo-500 opacity-90" />
-
       <div className="px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-2 relative">
         {/* Left: Sidebar Toggle + Breadcrumbs (Fully responsive with strict truncation) */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 max-w-[55%] sm:max-w-[65%]">
@@ -301,6 +305,15 @@ export const Navbar: React.FC<NavbarProps> = ({
             </>
           )}
 
+          {/* Notification Bell */}
+          {currentUser && (
+            <NotificationBell
+              projects={projects}
+              allTasksMap={allTasksMap}
+              onSelectProject={onSelectProject}
+            />
+          )}
+
           {/* Language Switcher Capsule */}
           <button
             type="button"
@@ -342,7 +355,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 aria-haspopup="true"
                 aria-label="User Account Menu"
               >
-                <div className="relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-indigo-600 to-violet-600 text-white flex items-center justify-center font-bold text-xs ring-2 ring-indigo-500/20 overflow-hidden shrink-0 shadow-xs">
+                <div className={`relative w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr ${avatarGradient} text-white flex items-center justify-center font-bold text-xs ring-2 ring-indigo-500/20 overflow-hidden shrink-0 shadow-xs`}>
                   {currentUser.photoURL ? (
                     <img
                       src={currentUser.photoURL}
@@ -380,7 +393,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   {/* User Summary Header */}
                   <div className="p-3 bg-slate-50 dark:bg-slate-800/60 rounded-2xl mb-1.5 border border-slate-100 dark:border-slate-800">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-full bg-indigo-600 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                      <div className={`w-9 h-9 rounded-full bg-gradient-to-tr ${avatarGradient} text-white font-bold text-xs flex items-center justify-center shrink-0`}>
                         {userInitials}
                       </div>
                       <div className="flex flex-col truncate">
@@ -439,6 +452,18 @@ export const Navbar: React.FC<NavbarProps> = ({
                     >
                       <CheckSquare className="w-4 h-4 text-indigo-500" />
                       <span>{t("myTasks")}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsUserMenuOpen(false);
+                        onOpenUserSettings?.();
+                      }}
+                      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-start"
+                    >
+                      <Settings className="w-4 h-4 text-[#05a1f6]" />
+                      <span>{t("userSettings")}</span>
                     </button>
                   </div>
 

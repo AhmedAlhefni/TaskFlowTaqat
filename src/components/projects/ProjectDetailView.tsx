@@ -14,6 +14,8 @@ import {
   ArrowLeft,
   ArrowRight,
   AlertCircle,
+  X,
+  Info,
 } from "lucide-react";
 import {
   Project,
@@ -38,6 +40,7 @@ import { ProjectMembersModal } from "@/src/components/projects/ProjectMembersMod
 import { ProjectMembersTab } from "@/src/components/projects/ProjectMembersTab";
 import { ActivityTimeline } from "@/src/components/activity/ActivityTimeline";
 import { ConfirmationModal } from "@/src/components/common/ConfirmationModal";
+import { getEffectiveProjectMembers } from "@/src/lib/projectMembers";
 import {
   createTask,
   updateTask,
@@ -60,6 +63,7 @@ interface ProjectDetailViewProps {
   currentUser: UserProfile;
   onBackToDashboard: () => void;
   onProjectDeleted: () => void;
+  onDeleteProject?: () => Promise<void> | void;
   onRefreshActivities?: () => void;
   initialSettingsOpen?: boolean;
   onSettingsRouteChange?: (open: boolean) => void;
@@ -72,6 +76,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   currentUser,
   onBackToDashboard,
   onProjectDeleted,
+  onDeleteProject,
   onRefreshActivities,
   initialSettingsOpen = false,
   onSettingsRouteChange,
@@ -102,6 +107,22 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     onSettingsRouteChange?.(open);
   };
 
+  // Role permissions banner visibility state (remembered per user/session)
+  const [isRoleBannerDismissed, setIsRoleBannerDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("taskflow_hide_role_banner") === "true";
+    } catch {
+      return false;
+    }
+  });
+
+  const handleDismissRoleBanner = () => {
+    setIsRoleBannerDismissed(true);
+    try {
+      localStorage.setItem("taskflow_hide_role_banner", "true");
+    } catch {}
+  };
+
   // Filters state
   const defaultFilters: TaskFilters = {
     searchQuery: "",
@@ -119,40 +140,25 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
     return localStore.getTasks(project.id);
   });
 
-  // Keep synced with incoming tasks prop if provided
+  // Keep synced with incoming tasks prop
   useEffect(() => {
-    if (tasks && tasks.length > 0) {
+    if (tasks) {
       setProjectTasks(tasks);
     }
   }, [tasks]);
 
-  // Dedicated real-time subscription for this project
+  // Dedicated real-time subscription only if tasks prop is not provided by parent
   useEffect(() => {
+    if (tasks !== undefined) return;
     const unsubscribe = subscribeProjectTasks(project.id, (freshTasks) => {
       setProjectTasks(freshTasks);
     });
     return () => unsubscribe();
-  }, [project.id]);
+  }, [project.id, tasks]);
 
-  // Compute members list with roles
+  // Compute members list with roles dynamically synced with currentUser
   const projectMembers: ProjectMemberInfo[] = useMemo(() => {
-    const list: ProjectMemberInfo[] = [];
-    const membersMap = project.members || {};
-
-    project.memberIds.forEach((uid) => {
-      const info = membersMap[uid] || {
-        email: uid === project.ownerId ? currentUser.email : "user@example.com",
-        displayName: uid === project.ownerId ? currentUser.displayName : "Member",
-      };
-      list.push({
-        uid,
-        email: info.email,
-        displayName: info.displayName || info.email.split("@")[0],
-        role: uid === project.ownerId ? "owner" : "member",
-      });
-    });
-
-    return list;
+    return getEffectiveProjectMembers(project, currentUser);
   }, [project, currentUser]);
 
   const filteredTasks = useProjectTaskFilters(projectTasks, filters);
@@ -222,7 +228,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
   const handleUpdateProject = async (name: string, description: string) => {
     try {
       await updateProject(project.id, name, description, currentUser, project.version);
-      showToast(t("taskUpdatedSuccess"), "success");
+      showToast(t("projectUpdatedSuccess"), "success");
     } catch (err: any) {
       if (err.code === "CONCURRENCY_CONFLICT" || err.message?.includes("CONCURRENCY_CONFLICT")) {
         showToast(t("concurrencyConflictProject"), "error");
@@ -249,14 +255,23 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
   const handleRemoveMember = async (memberUid: string) => {
     await removeProjectMember(project.id, memberUid, currentUser);
-    showToast(t("taskUpdatedSuccess"), "success");
+    showToast(t("memberRemovedSuccess"), "success");
     onRefreshActivities?.();
   };
 
   const handleDeleteProject = async () => {
-    await deleteProject(project.id, currentUser);
-    showToast(t("projectDeletedSuccess"), "success");
+    if (onDeleteProject) {
+      await onDeleteProject();
+      return;
+    }
     onProjectDeleted();
+    try {
+      await deleteProject(project.id, currentUser);
+      showToast(t("projectDeletedSuccess"), "success");
+    } catch (err: any) {
+      console.error("Delete project error:", err);
+      showToast(err.message || t("authError"), "error");
+    }
   };
 
   return (
@@ -334,7 +349,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               setDefaultDueDate(null);
               setIsTaskModalOpen(true);
             }}
-            className="px-3 sm:px-4 py-2 sm:py-2.5 bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-semibold text-xs rounded-xl shadow-md shadow-indigo-600/20 flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
+            className="px-3 sm:px-4 py-2 sm:py-2.5 bg-[#05a1f6] hover:bg-[#028ffe] active:scale-95 text-white font-bold text-xs rounded-xl shadow-none flex items-center gap-1.5 sm:gap-2 transition-all cursor-pointer"
           >
             <Plus className="w-4 h-4 stroke-[2.5]" />
             <span>{t("createTask")}</span>
@@ -342,38 +357,60 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         </div>
       </div>
 
-      {/* Role Permissions Information Banner */}
-      <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between gap-3 ${
-        isOwner
-          ? "bg-amber-50/70 dark:bg-amber-950/30 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200"
-          : "bg-blue-50/70 dark:bg-blue-950/30 border-blue-200 dark:border-blue-900/60 text-blue-900 dark:text-blue-200"
-      }`}>
-        <div className="flex items-center gap-2.5">
-          <div className={`p-1.5 rounded-lg ${isOwner ? "bg-amber-200/60 dark:bg-amber-900/80 text-amber-800 dark:text-amber-200" : "bg-blue-200/60 dark:bg-blue-900/80 text-blue-800 dark:text-blue-200"}`}>
-            {isOwner ? <Shield className="w-4 h-4" /> : <User className="w-4 h-4" />}
+      {/* Role Permissions Information Banner (Polished & Dismissible) */}
+      {!isRoleBannerDismissed && (
+        <div
+          role="region"
+          aria-label={language === "ar" ? "معلومات الصلاحيات" : "Role permissions info"}
+          className="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl border border-slate-200/90 dark:border-slate-800 bg-slate-100/60 dark:bg-slate-900/40 text-slate-700 dark:text-slate-300 transition-all text-xs"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className={`p-1.5 rounded-lg shrink-0 ${
+              isOwner
+                ? "bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400"
+                : "bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400"
+            }`}>
+              {isOwner ? <Shield className="w-3.5 h-3.5" /> : <User className="w-3.5 h-3.5" />}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
+              <span className="font-semibold text-slate-900 dark:text-slate-100">
+                {isOwner
+                  ? (language === "ar" ? "مساحة عمل المشروع" : "Project Workspace")
+                  : (language === "ar" ? "مساحة عمل الفريق" : "Team Workspace")}
+              </span>
+              <span className="text-slate-400 dark:text-slate-600 hidden sm:inline" aria-hidden="true">·</span>
+              <span className="text-slate-600 dark:text-slate-400">
+                {isOwner
+                  ? (language === "ar"
+                      ? "أنت مالك المشروع ولديك كامل صلاحيات الإدارة ودعوة الفريق والتحكم بالمهام."
+                      : "You are the project owner with full authority over settings, members, and tasks.")
+                  : (language === "ar"
+                      ? "أنت عضو في هذا المشروع، يمكنك إنشاء المهام والمشاركة في إنجاز المهام المسندة إليك."
+                      : "You are a team member with access to create tasks and collaborate on assigned work.")}
+              </span>
+            </div>
           </div>
-          <div>
-            <span className="font-bold">
-              {isOwner
-                ? (language === "ar" ? "واجهة مالك المشروع:" : "Project Owner View:")
-                : (language === "ar" ? "واجهة عضو الفريق (Member):" : "Team Member View:")}
-            </span>{" "}
-            <span className="opacity-90">
-              {isOwner
-                ? (language === "ar" ? "لديك كامل صلاحيات تعديل وحذف المشروع، إدارة ودعوة الأعضاء، ونقل وحذف كافة المهام." : "Full management authority: edit/delete project, manage members, move or delete any task.")
-                : (language === "ar" ? "صلاحياتك محددة وفق وثيقة الـ SRS (يمكنك إنشاء مهام، وتعديل وحذف مهامك الخاصة، ونقل حالة المهام المسندة إليك فقط)." : "Scoped access per SRS: create tasks, edit/delete your own tasks, change status of assigned tasks.")}
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border shrink-0 ${
+              isOwner
+                ? "bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-900"
+                : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700"
+            }`}>
+              {isOwner ? (language === "ar" ? "صلاحية المالك" : "Full Access") : (language === "ar" ? "صلاحية عضو" : "Member Access")}
             </span>
+            <button
+              type="button"
+              onClick={handleDismissRoleBanner}
+              className="p-1 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition-colors cursor-pointer"
+              title={language === "ar" ? "إخفاء هذا الشريط" : "Dismiss notice"}
+              aria-label={language === "ar" ? "إخفاء هذا الشريط" : "Dismiss notice"}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
           </div>
         </div>
-
-        <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-md uppercase border shrink-0 ${
-          isOwner
-            ? "bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-900 dark:text-amber-200"
-            : "bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-900 dark:text-blue-200"
-        }`}>
-          {isOwner ? (language === "ar" ? "صلاحية كاملة" : "Full Access") : (language === "ar" ? "صلاحية عضو" : "Scoped Member")}
-        </span>
-      </div>
+      )}
 
       {/* View Mode Tabs (Kanban vs Table vs Members vs Activity) */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 pb-2">
@@ -382,7 +419,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("kanban")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "kanban"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -394,7 +431,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("table")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "table"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -406,7 +443,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("calendar")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "calendar"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -418,7 +455,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("gantt")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "gantt"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -430,7 +467,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("members")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "members"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >
@@ -449,7 +486,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             onClick={() => setActiveTab("activity")}
             className={`flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
               activeTab === "activity"
-                ? "bg-indigo-600 text-white shadow-sm shadow-indigo-500/20"
+                ? "bg-[#05a1f6] text-white shadow-none"
                 : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
             }`}
           >

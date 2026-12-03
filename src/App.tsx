@@ -13,6 +13,7 @@ import { MyTasksView } from "@/src/components/tasks/MyTasksView";
 import { ProjectModal } from "@/src/components/projects/ProjectModal";
 import { ProjectOnboardingModal } from "@/src/components/projects/ProjectOnboardingModal";
 import { ProjectSettingsModal } from "@/src/components/projects/ProjectSettingsModal";
+import { UserSettingsModal } from "@/src/components/common/UserSettingsModal";
 import { TaskModal } from "@/src/components/tasks/TaskModal";
 import { Project, Task, Activity, ProjectMemberInfo } from "@/src/types";
 import { readAppRoute, useAppRouting } from "@/src/hooks/useAppRouting";
@@ -29,6 +30,7 @@ import { createTask } from "@/src/services/taskService";
 import { getProjectActivities } from "@/src/services/activityService";
 import { FirestoreRulesBanner } from "@/src/components/common/FirestoreRulesBanner";
 import { NotFoundPage } from "@/src/components/common/NotFoundPage";
+import { getEffectiveProjectMembers } from "@/src/lib/projectMembers";
 
 const EMPTY_TASKS: Task[] = [];
 
@@ -44,6 +46,7 @@ function MainApp() {
     initialRoute.view
   );
   const [selectedProjectId, setSelectedProjectId] = useState<string | null>(initialRoute.projectId);
+  const [deletingProjectId, setDeletingProjectId] = useState<string | null>(null);
   const [isProjectSettingsRoute, setIsProjectSettingsRoute] = useState(initialRoute.settings);
   const { projects, projectsLoaded, allTasksMap, setAllTasksMap, loadFailed } = useWorkspaceData(currentUser?.uid || null, loading);
 
@@ -56,6 +59,7 @@ function MainApp() {
   const [onboardingProject, setOnboardingProject] = useState<Project | null>(null);
   const [settingsProject, setSettingsProject] = useState<Project | null>(null);
   const [settingsInitialTab, setSettingsInitialTab] = useState<"general" | "members">("general");
+  const [isUserSettingsOpen, setIsUserSettingsOpen] = useState(false);
   const [dashboardTaskFilter, setDashboardTaskFilter] = useState<"all" | "my" | "in_progress" | "done" | "todo" | "overdue">("all");
 
   // Sidebar states
@@ -147,7 +151,7 @@ function MainApp() {
     if (!userProfile) return;
     try {
       const newProjectId = await createProject(data.name, data.description, userProfile);
-      showToast(t("taskCreatedSuccess"), "success");
+      showToast(t("projectCreatedSuccess"), "success");
       setIsCreateProjectModalOpen(false);
 
       // Fetch newly created project to show onboarding modal
@@ -204,25 +208,37 @@ function MainApp() {
     }
   };
 
+  const handleDeleteProject = async (projectId: string) => {
+    if (!userProfile) return;
+    setDeletingProjectId(projectId);
+    setAllTasksMap((prev) => {
+      const next = { ...prev };
+      delete next[projectId];
+      return next;
+    });
+    setIsProjectSettingsRoute(false);
+    setCurrentView("dashboard");
+    setSelectedProjectId(null);
+    setSettingsProject(null);
+
+    try {
+      await deleteProject(projectId, userProfile);
+      showToast(t("projectDeletedSuccess"), "success");
+    } catch (err: any) {
+      console.error("Delete project error:", err);
+      showToast(err.message || t("authError"), "error");
+    } finally {
+      setDeletingProjectId(null);
+    }
+  };
+
   const activeSettingsProject = settingsProject
     ? projects.find((p) => p.id === settingsProject.id) || settingsProject
     : null;
 
   const activeSettingsMembers = React.useMemo(() => {
     if (!activeSettingsProject || !userProfile) return [];
-    const list: ProjectMemberInfo[] = [];
-    activeSettingsProject.memberIds.forEach((uid) => {
-      const info = activeSettingsProject.members?.[uid];
-      list.push({
-        uid,
-        email: info?.email || (uid === activeSettingsProject.ownerId ? userProfile.email : ""),
-        displayName:
-          info?.displayName ||
-          (uid === activeSettingsProject.ownerId ? userProfile.displayName : "Member"),
-        role: uid === activeSettingsProject.ownerId ? "owner" : "member",
-      });
-    });
-    return list;
+    return getEffectiveProjectMembers(activeSettingsProject, userProfile);
   }, [activeSettingsProject, userProfile]);
 
   if (loading || (currentUser && !projectsLoaded && !loadFailed)) {
@@ -271,6 +287,7 @@ function MainApp() {
             setDashboardTaskFilter("overdue");
           }}
           isOverdueActive={currentView === "dashboard" && dashboardTaskFilter === "overdue"}
+          onOpenUserSettings={() => setIsUserSettingsOpen(true)}
         />
       )}
 
@@ -280,6 +297,7 @@ function MainApp() {
           currentView={currentView === "not-found" ? "dashboard" : currentView}
           projectName={selectedProject?.name}
           projects={projects}
+          allTasksMap={allTasksMap}
           selectedProjectId={selectedProjectId}
           isSidebarOpen={!isSidebarCollapsed || isMobileSidebarOpen}
           onNavigate={(view) => {
@@ -308,6 +326,7 @@ function MainApp() {
               setIsSidebarCollapsed(!isSidebarCollapsed);
             }
           }}
+          onOpenUserSettings={() => setIsUserSettingsOpen(true)}
         />
 
         <FirestoreRulesBanner />
@@ -357,23 +376,35 @@ function MainApp() {
               }}
               onProjectDeleted={() => {
                 if (selectedProject?.id) {
-                  const deletedId = selectedProject.id;
-                  setAllTasksMap((prev) => {
-                    const next = { ...prev };
-                    delete next[deletedId];
-                    return next;
-                  });
+                  handleDeleteProject(selectedProject.id);
                 }
-                setCurrentView("dashboard");
-                setSelectedProjectId(null);
+              }}
+              onDeleteProject={() => {
+                if (selectedProject?.id) {
+                  return handleDeleteProject(selectedProject.id);
+                }
               }}
               onRefreshActivities={() => fetchActivities(selectedProject.id)}
               initialSettingsOpen={isProjectSettingsRoute}
               onSettingsRouteChange={setIsProjectSettingsRoute}
             />
+          ) : deletingProjectId === selectedProjectId ? (
+            <div className="min-h-64 flex items-center justify-center text-sm text-slate-500">
+              <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin" />
+            </div>
           ) : projectsLoaded ? (
-            <div className="max-w-xl mx-auto mt-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center">
+            <div className="max-w-xl mx-auto mt-16 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-8 text-center space-y-4">
               <h2 className="text-lg font-bold text-slate-900 dark:text-white">{t("projectUnavailable")}</h2>
+              <button
+                type="button"
+                onClick={() => {
+                  setCurrentView("dashboard");
+                  setSelectedProjectId(null);
+                }}
+                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold transition-colors cursor-pointer"
+              >
+                {t("backToDashboard")}
+              </button>
             </div>
           ) : (
             <div className="min-h-64 flex items-center justify-center text-sm text-slate-500">{t("loading")}</div>
@@ -517,12 +548,16 @@ function MainApp() {
             if (fresh) setSettingsProject(fresh);
           }}
           onDeleteProject={async () => {
-            await deleteProject(activeSettingsProject.id, userProfile);
-            showToast(t("projectDeletedSuccess"), "success");
-            setSettingsProject(null);
-            setCurrentView("dashboard");
-            setSelectedProjectId(null);
+            await handleDeleteProject(activeSettingsProject.id);
           }}
+        />
+      )}
+
+      {/* User Settings Modal */}
+      {currentUser && (
+        <UserSettingsModal
+          isOpen={isUserSettingsOpen}
+          onClose={() => setIsUserSettingsOpen(false)}
         />
       )}
     </div>

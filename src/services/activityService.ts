@@ -45,9 +45,7 @@ export const logActivity = async (
       createdAt: serverTimestamp(),
     });
   } catch (err: any) {
-    if (err.code === "permission-denied") {
-      window.dispatchEvent(new CustomEvent("taskflow_firestore_permission_denied"));
-    }
+    console.warn("Background activity logging to Firestore skipped/deferred:", err?.message || err);
   }
 };
 
@@ -65,10 +63,8 @@ export const getProjectActivities = async (
     })) as Activity[];
 
     return results;
-  } catch (err: any) {
-    if (err.code === "permission-denied") {
-      window.dispatchEvent(new CustomEvent("taskflow_firestore_permission_denied"));
-    }
-    return [];
+  } catch {
+    // Non-blocking fallback to local cached activities without alarming user
+    return localStore.getActivities(projectId);
   }
 };

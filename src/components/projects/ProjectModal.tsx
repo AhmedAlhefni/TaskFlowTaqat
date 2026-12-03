@@ -40,7 +40,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       name: "",
       description: "",
     },
-    mode: "onChange",
+    mode: "onBlur",
   });
 
   const nameValue = watch("name") || "";
@@ -54,7 +54,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       });
       setTimeout(() => {
         setFocus("name");
-      }, 100);
+      }, 50);
     }
   }, [project, isOpen, reset, setFocus]);
 
@@ -78,7 +78,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   return (
     <ModalLayer onClose={onClose} dismissible={!isSubmitting}>
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-in fade-in duration-200"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/50 transition-opacity duration-150"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isSubmitting) {
           onClose();
@@ -86,7 +86,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
       }}
     >
       <div
-        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform transition-all"
+        className="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden transform-gpu"
         role="dialog"
         aria-modal="true"
       >

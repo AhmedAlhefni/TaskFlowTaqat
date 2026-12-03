@@ -19,6 +19,7 @@ import { db } from "@/src/lib/firebase";
 import { Project, UserProfile } from "@/src/types";
 import { logActivity } from "@/src/services/activityService";
 import { localStore } from "@/src/services/localStore";
+import { purgeProjectNotifications } from "@/src/services/notificationService";
 
 /**
  * Real-time subscription to projects where Firestore confirms current membership.
@@ -338,6 +339,7 @@ export const deleteProject = async (
 
   // 2. Cascade delete from local store ONLY after remote deletion succeeds
   localStore.deleteProject(projectId);
+  purgeProjectNotifications(projectId, currentUser.uid);
 };
 
 /**

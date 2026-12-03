@@ -8,6 +8,7 @@ export interface UserProfile {
   displayName: string;
   email: string;
   photoURL?: string | null;
+  avatarColor?: string | null;
   createdAt: Timestamp | string;
   updatedAt?: Timestamp | string;
 }
@@ -84,3 +85,28 @@ export interface TaskFilters {
 
 export type Theme = "light" | "dark";
 export type Language = "ar" | "en";
+
+export type NotificationType =
+  | "invitation"
+  | "task_assigned"
+  | "task_status"
+  | "task_created"
+  | "member_joined"
+  | "project_update";
+
+export interface AppNotification {
+  id: string;
+  type: NotificationType;
+  projectId: string;
+  projectName: string;
+  actorUid: string;
+  actorName: string;
+  targetUid?: string;
+  targetName?: string;
+  taskId?: string;
+  taskTitle?: string;
+  status?: TaskStatus;
+  createdAt: string;
+  isRead: boolean;
+  metadata?: Record<string, any>;
+}

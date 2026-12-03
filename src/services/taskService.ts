@@ -9,7 +9,7 @@ import {
   runTransaction,
   onSnapshot,
 } from "firebase/firestore";
-import { db } from "@/src/lib/firebase";
+import { db, auth } from "@/src/lib/firebase";
 import { Task, TaskStatus, TaskPriority, UserProfile } from "@/src/types";
 import { getProject } from "@/src/services/projectService";
 import { logActivity } from "@/src/services/activityService";
@@ -26,55 +26,83 @@ export const subscribeProjectTasks = (
   // Do not display cached task data until Firestore confirms the project access.
   onTasksUpdated([]);
   let serverConfirmedAccess = false;
+  let retryTimeout: ReturnType<typeof setTimeout> | undefined;
+  let activeUnsubscribe: (() => void) | undefined;
+  let isCancelled = false;
+  let retryCount = 0;
+  const maxRetries = 3;
+
   const localEvent = `taskflow_local_tasks_${projectId}`;
   const handleLocalChange = () => {
     if (serverConfirmedAccess) onTasksUpdated(localStore.getTasks(projectId));
   };
   window.addEventListener(localEvent, handleLocalChange);
 
-  try {
-    const tasksRef = collection(db, "projects", projectId, "tasks");
+  const startSubscription = () => {
+    if (isCancelled) return;
+    try {
+      const tasksRef = collection(db, "projects", projectId, "tasks");
 
-    const unsubscribe = onSnapshot(
-      tasksRef,
-      { includeMetadataChanges: true },
-      (snapshot) => {
-        if (snapshot.metadata.fromCache) {
+      activeUnsubscribe = onSnapshot(
+        tasksRef,
+        { includeMetadataChanges: true },
+        (snapshot) => {
+          if (snapshot.metadata.fromCache) {
+            serverConfirmedAccess = false;
+            onTasksUpdated([]);
+            return;
+          }
+
+          const tasks: Task[] = snapshot.docs.map((docSnap) => ({
+            id: docSnap.id,
+            ...docSnap.data(),
+          })) as Task[];
+
+          serverConfirmedAccess = true;
+          localStore.saveProjectTasks(projectId, tasks);
+          onTasksUpdated(tasks);
+        },
+        (err) => {
           serverConfirmedAccess = false;
+          // When a project is brand new, Firestore replica might take a brief moment
+          // to propagate the parent project document. Retry progressively before reporting error.
+          if (retryCount < maxRetries && err.code === "permission-denied" && !isCancelled) {
+            retryCount++;
+            if (activeUnsubscribe) {
+              activeUnsubscribe();
+              activeUnsubscribe = undefined;
+            }
+            const delay = retryCount * 1000;
+            retryTimeout = setTimeout(() => {
+              startSubscription();
+            }, delay);
+            return;
+          }
+
+          // If the user is verified locally as project owner/creator, suppress the replication race warning
+          const isOwnerLocally = localStore.getProject(projectId)?.ownerId === auth.currentUser?.uid;
+          if (err.code === "permission-denied" && !isOwnerLocally) {
+            window.dispatchEvent(new CustomEvent("taskflow_firestore_permission_denied"));
+          }
           onTasksUpdated([]);
-          return;
+          onError?.(err);
         }
+      );
+    } catch (error) {
+      serverConfirmedAccess = false;
+      onTasksUpdated([]);
+      onError?.(error);
+    }
+  };
 
-        const tasks: Task[] = snapshot.docs.map((docSnap) => ({
-          id: docSnap.id,
-          ...docSnap.data(),
-        })) as Task[];
+  startSubscription();
 
-        serverConfirmedAccess = true;
-        localStore.saveProjectTasks(projectId, tasks);
-        onTasksUpdated(tasks);
-      },
-      (err) => {
-        serverConfirmedAccess = false;
-        if (err.code === "permission-denied") {
-          window.dispatchEvent(new CustomEvent("taskflow_firestore_permission_denied"));
-        }
-        onTasksUpdated([]);
-        onError?.(err);
-      }
-    );
-
-    return () => {
-      unsubscribe();
-      window.removeEventListener(localEvent, handleLocalChange);
-    };
-  } catch (error) {
-    serverConfirmedAccess = false;
+  return () => {
+    isCancelled = true;
+    if (retryTimeout) clearTimeout(retryTimeout);
+    if (activeUnsubscribe) activeUnsubscribe();
     window.removeEventListener(localEvent, handleLocalChange);
-    onTasksUpdated([]);
-    onError?.(error);
-    return () => {};
-  }
+  };
 };
 
 export const getTask = async (projectId: string, taskId: string): Promise<Task | null> => {
